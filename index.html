@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>فودافون كاش</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Cairo', sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: #333; }
+        .container { width: 100%; max-width: 400px; }
+        .user-wallet-btn { background: #a71d2a; color: white; border-radius: 15px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(167, 29, 42, 0.3); cursor: pointer; border: 2px solid #fff; }
+        .user-wallet-btn .balance { font-size: 22px; font-weight: bold; }
+        .user-wallet-btn .user-id { font-size: 14px; opacity: 0.8; }
+        .top-card { background-color: #a71d2a; border-radius: 20px; padding: 20px; text-align: center; color: white; margin-bottom: 20px; }
+        .phone-box { background-color: rgba(255, 255, 255, 0.1); border: 2px dashed rgba(255, 255, 255, 0.5); border-radius: 15px; padding: 15px; font-size: 28px; font-weight: bold; display: flex; justify-content: center; align-items: center; gap: 10px; }
+        .copy-btn { background: white; color: #a71d2a; border: none; border-radius: 10px; width: 40px; height: 40px; font-size: 20px; cursor: pointer; }
+        .input-card { background: white; border-radius: 15px; padding: 20px; margin-bottom: 15px; border: 1px solid #e1e1e1; }
+        .input-card label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; color: #555; }
+        input[type="text"], input[type="number"] { width: 100%; border: 2px solid #ddd; border-radius: 10px; padding: 15px; font-size: 18px; font-weight: bold; text-align: center; box-sizing: border-box; outline: none; }
+        .calc-box { background: #e8f5e9; color: #2e7d32; border-radius: 15px; padding: 15px; display: flex; justify-content: space-between; font-weight: bold; font-size: 20px; margin-bottom: 20px; border: 2px dashed #4caf50; }
+        .confirm-btn { background: #d32f2f; color: white; border: none; border-radius: 15px; padding: 20px; width: 100%; font-size: 20px; font-weight: bold; cursor: pointer; font-family: 'Cairo', sans-serif; }
+        .pin-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 100; flex-direction: column; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(5px); }
+        .pin-screen.active { display: flex; }
+        .pin-box { background: white; border-radius: 20px; padding: 30px 20px; text-align: center; width: 100%; max-width: 350px; }
+        .pin-box h2 { margin-bottom: 25px; font-size: 20px; color: #333; }
+        .pin-inputs { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; direction: ltr; }
+        .pin-inputs input { width: 50px; height: 60px; border: 2px solid #ddd; border-radius: 10px; font-size: 28px; font-weight: bold; text-align: center; background: #f9f9f9; outline: none; transition: 0.3s; }
+        .pin-inputs input:focus { border-color: #a71d2a; background: #fff; box-shadow: 0 0 10px rgba(167, 29, 42, 0.2); }
+        .pin-submit { background: #a71d2a; color: #fff; border: none; border-radius: 15px; padding: 15px; width: 100%; font-size: 18px; font-weight: bold; cursor: pointer; font-family: 'Cairo', sans-serif; }
+        .pin-cancel { background: transparent; color: #777; border: none; margin-top: 15px; cursor: pointer; font-family: 'Cairo', sans-serif; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="user-wallet-btn" onclick="showPin()">
+            <div>
+                <div class="user-id">ID: <span id="ui-userid">جاري التحميل...</span></div>
+                <div style="font-size: 12px;">اضغط لكتابة كلمة السر</div>
+            </div>
+            <div class="balance" id="ui-balance">$0.00</div>
+        </div>
+        <div class="top-card">
+            <p>رقم فودافون كاش (اضغط للنسخ)</p>
+            <div class="phone-box">
+                <button class="copy-btn" onclick="copyNumber()">❐</button>
+                01036270426
+            </div>
+            <div style="margin-top:15px; font-size: 14px; font-weight: bold;">📈 سعر التحويل: 1$ = 56.59 جنيه</div>
+        </div>
+        <div class="input-card">
+            <label>📞 رقم الموبايل اللي حولت منه:</label>
+            <input type="text" id="sender-phone" placeholder="010xxxxxxxx" maxlength="11">
+        </div>
+        <div class="input-card">
+            <label>💵 المبلغ اللي حولته (بالجنيه):</label>
+            <input type="number" id="amount-egp" placeholder="مثال: 100" oninput="calculateUSD()">
+        </div>
+        <div class="calc-box">
+            <span>يضاف لرصيدك:</span>
+            <span id="result-usd">$0.00</span>
+        </div>
+        <button class="confirm-btn" onclick="submitPayment()">تأكيد إرسال التحويل</button>
+    </div>
+    <div class="pin-screen" id="pin-screen">
+        <div class="pin-box">
+            <h2>🔐 اكتب كلمة السر (4 أرقام)</h2>
+            <div class="pin-inputs">
+                <input type="number" id="pin1" maxlength="1" oninput="moveFocus(this, 'pin2')" onkeydown="moveBack(event, this, '')">
+                <input type="number" id="pin2" maxlength="1" oninput="moveFocus(this, 'pin3')" onkeydown="moveBack(event, this, 'pin1')">
+                <input type="number" id="pin3" maxlength="1" oninput="moveFocus(this, 'pin4')" onkeydown="moveBack(event, this, 'pin2')">
+                <input type="number" id="pin4" maxlength="1" oninput="moveFocus(this, '')" onkeydown="moveBack(event, this, 'pin3')">
+            </div>
+            <button class="pin-submit" onclick="submitPin()">تأكيد</button>
+            <button class="pin-cancel" onclick="closePin()">إلغاء</button>
+        </div>
+    </div>
+    <script>
+        const tg = window.Telegram.WebApp; tg.expand();
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = urlParams.get('user_id') || 'غير معروف';
+        const balance = urlParams.get('balance') || '0.00';
+        document.getElementById('ui-userid').innerText = userId;
+        document.getElementById('ui-balance').innerText = '$' + balance;
+        const rate = 56.59;
+        let isVerified = false;
+        function copyNumber() { navigator.clipboard.writeText("01036270426"); tg.showAlert("تم نسخ رقم المحفظة!"); }
+        function calculateUSD() { let egp = parseFloat(document.getElementById('amount-egp').value) || 0; let usd = (egp / rate).toFixed(2); document.getElementById('result-usd').innerText = '$' + usd; }
+        function showPin() { document.getElementById('pin-screen').classList.add('active'); document.getElementById('pin1').focus(); }
+        function closePin() { document.getElementById('pin-screen').classList.remove('active'); document.getElementById('pin1').value = ''; document.getElementById('pin2').value = ''; document.getElementById('pin3').value = ''; document.getElementById('pin4').value = ''; }
+        function moveFocus(current, nextId) { if (current.value.length === 1 && nextId) { document.getElementById(nextId).focus(); } }
+        function moveBack(event, current, prevId) { if (event.key === 'Backspace' && current.value === '' && prevId) { document.getElementById(prevId).focus(); } }
+        function submitPin() {
+            let p1 = document.getElementById('pin1').value; let p2 = document.getElementById('pin2').value; let p3 = document.getElementById('pin3').value; let p4 = document.getElementById('pin4').value;
+            let pin = p1 + p2 + p3 + p4;
+            if (pin.length !== 4) { tg.showAlert("⚠️ يجب إدخال 4 أرقام."); return; }
+            isVerified = true; closePin(); tg.showAlert("✅ تم تأكيد الهوية بنجاح!");
+        }
+        function submitPayment() {
+            if (!isVerified) { tg.showAlert("⚠️ يجب الضغط على زرار الرصيد بالأعلى وكتابة كلمة السر أولاً."); return; }
+            let sender = document.getElementById('sender-phone').value.trim();
+            let egp = parseFloat(document.getElementById('amount-egp').value);
+            if (sender.length !== 11 || !sender.startsWith("01")) { tg.showAlert("⚠️ يرجى إدخال رقم موبايل صحيح (11 رقم)."); return; }
+            if (!egp) { tg.showAlert("⚠️ يرجى إدخال المبلغ."); return; }
+            let usd = (egp / rate).toFixed(2);
+            tg.sendData(JSON.stringify({ action: "vodafone_pay", sender_phone: sender, amount_egp: egp, amount_usd: usd }));
+            tg.close();
+        }
+    </script>
+</body>
+              </html>
